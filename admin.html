@@ -55,7 +55,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--olive);box-shadow:0 0
     <div class="field full"><label>E-mail</label><input id="email" type="email" autocomplete="username"/></div>
     <div class="field full"><label>Senha</label><input id="password" type="password" minlength="8" autocomplete="current-password"/></div>
   </div>
-  <div class="actions"><button class="btn" id="login">Entrar</button><button class="btn secondary" id="signup">Criar/ativar acesso</button></div>
+  <div class="actions"><button class="btn" id="login">Entrar</button></div>
   <p id="authMsg" class="msg"></p>
 </section>
 
@@ -131,70 +131,89 @@ input:focus,select:focus,textarea:focus{border-color:var(--olive);box-shadow:0 0
 })();
 </script>
 <script type="module">
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
-const sb=createClient("https://hncpyfvyffawdveidikl.supabase.co","sb_publishable_vuoGNU0lSuM9Trm7RqCoQQ_LyedLwMb");
+const API="https://ivs-api.jaime66fla.workers.dev";
+const TOKEN_KEY="ivs-admin-token";
 const $=id=>document.getElementById(id);
 const money=v=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(v||0));
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let products=[],brands=[],subbrands=[];
 const PLACEHOLDER="./img/produto-sem-foto.svg";
-function storageUrl(path){if(/^https?:/i.test(path))return path;return "https://hncpyfvyffawdveidikl.supabase.co/storage/v1/object/public/product-images/"+encodeURI(path)}
+function storageUrl(path){if(/^https?:/i.test(path))return path;return API+"/img/"+encodeURIComponent(path)}
+function getToken(){try{return localStorage.getItem(TOKEN_KEY)||""}catch(e){return ""}}
+function setToken(t){try{t?localStorage.setItem(TOKEN_KEY,t):localStorage.removeItem(TOKEN_KEY)}catch(e){}}
+// Chamada à API. Lança Error com a mensagem do servidor; em 401 volta para a tela de login.
+async function api(path,opts={}){
+ const headers={...(opts.headers||{})};const t=getToken();if(t)headers.authorization="Bearer "+t;
+ if(opts.json!==undefined){headers["content-type"]="application/json";opts.body=JSON.stringify(opts.json)}
+ const res=await fetch(API+path,{method:opts.method||"GET",headers,body:opts.body});
+ let data=null;try{data=await res.json()}catch(e){}
+ if(res.status===401&&path!=="/api/login"){setToken("");showLogin((data&&data.error)||"Sessão expirada. Entre novamente.")}
+ if(!res.ok)throw new Error((data&&data.error)||("Erro "+res.status));
+ return data;
+}
 function showPreview(src){const img=$("pPreview");if(src){img.src=src;img.classList.remove("hidden")}else{img.removeAttribute("src");img.classList.add("hidden")}}
 // Reduz a foto (lado maior até 1400px, JPEG) para o site carregar rápido. Se algo falhar, envia o arquivo original.
 async function prepareImage(file,max=1400){
  try{
   const bmp=await createImageBitmap(file);
   const scale=Math.min(1,max/Math.max(bmp.width,bmp.height));
-  if(scale===1&&file.size<500000){bmp.close&&bmp.close();return {blob:file,ext:(file.name.split(".").pop()||"jpg").toLowerCase()}}
+  if(scale===1&&file.size<500000){bmp.close&&bmp.close();return file}
   const c=document.createElement("canvas");c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);
   const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bmp,0,0,c.width,c.height);bmp.close&&bmp.close();
   const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.86));
-  return blob?{blob,ext:"jpg"}:{blob:file,ext:(file.name.split(".").pop()||"jpg").toLowerCase()};
- }catch(e){return {blob:file,ext:(file.name.split(".").pop()||"jpg").toLowerCase()}}
+  return blob||file;
+ }catch(e){return file}
 }
 let previewUrl=null;
 $("pImage").onchange=()=>{const f=$("pImage").files[0];if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=f?URL.createObjectURL(f):null;if(f)showPreview(previewUrl);else{const id=$("productId").value;const p=id&&products.find(x=>x.id===id);showPreview(p&&p.image_path?storageUrl(p.image_path):null)}};
 
-async function isAdmin(){
- const {data:{user}}=await sb.auth.getUser(); if(!user)return false;
- const {data}=await sb.from("admin_users").select("email,role,active").eq("user_id",user.id).eq("active",true).maybeSingle();
- return data||false;
-}
+function showLogin(msg){$("authBox").classList.remove("hidden");$("adminPanel").classList.add("hidden");$("logout").classList.add("hidden");if(msg)$("authMsg").textContent=msg}
+function showPanel(email){$("authBox").classList.add("hidden");$("adminPanel").classList.remove("hidden");$("logout").classList.remove("hidden");$("adminEmail").textContent=email}
 async function refreshAuth(){
- const adm=await isAdmin();
- $("authBox").classList.toggle("hidden",!!adm);$("adminPanel").classList.toggle("hidden",!adm);$("logout").classList.toggle("hidden",!adm);
- if(adm){$("adminEmail").textContent=adm.email;await adminLoad()}
+ if(!getToken()){showLogin();return}
+ try{const me=await api("/api/me");showPanel(me.email);await adminLoad()}catch(e){if(getToken())$("authMsg").textContent=e.message}
 }
-$("login").onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});$("authMsg").textContent=error?error.message:"Login realizado.";await refreshAuth()};
-$("signup").onclick=async()=>{const email=$("email").value.trim(),password=$("password").value;if(!["jaime66fla@gmail.com","jaime22032002@gmail.com"].includes(email.toLowerCase())){$("authMsg").textContent="Este e-mail não está autorizado como administrador.";return}const {error}=await sb.auth.signUp({email,password});$("authMsg").textContent=error?error.message:"Acesso criado. Se receber um e-mail de confirmação, confirme e depois faça login."};
-$("logout").onclick=async()=>{await sb.auth.signOut();await refreshAuth()};
+async function doLogin(){
+ $("authMsg").textContent="Entrando…";
+ try{const r=await api("/api/login",{method:"POST",json:{email:$("email").value.trim(),password:$("password").value}});setToken(r.token);$("password").value="";$("authMsg").textContent="";await refreshAuth()}
+ catch(e){$("authMsg").textContent=e.message}
+}
+$("login").onclick=doLogin;
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin()});
+$("logout").onclick=()=>{setToken("");showLogin("Você saiu da área administrativa.")};
 
 async function adminLoad(){
- const [{data:p},{data:b},{data:s},{data:h}]=await Promise.all([
-  sb.from("products").select("*,brands(name),subbrands(name)").order("created_at",{ascending:false}),
-  sb.from("brands").select("*").order("name"),
-  sb.from("subbrands").select("*").order("name"),
-  sb.from("inventory_movements").select("*,products(name)").order("created_at",{ascending:false}).limit(200)
- ]);
- products=p||[];brands=b||[];subbrands=s||[];fillBrandSelects();
- $("adminProducts").innerHTML=products.map(p=>'<tr><td><div class="prod-cell"><img class="thumb" alt="" loading="lazy" src="'+esc(p.image_path?storageUrl(p.image_path):PLACEHOLDER)+'"/><div><b>'+esc(p.name)+'</b><div class="msg">'+esc([p.brands?.name,p.subbrands?.name,p.category].filter(Boolean).join(" · "))+'</div></div></div></td><td><span class="badge">'+esc(p.status)+'</span></td><td>'+(p.stock_quantity<=p.minimum_stock?'<span class="warn">'+p.stock_quantity+' ⚠</span>':p.stock_quantity)+'</td><td>'+((p.price_on_request||p.price==null)?"Sob consulta":money(p.price))+'</td><td><div class="row-actions"><button data-edit="'+p.id+'">Editar</button><button class="secondary" data-archive="'+p.id+'">Arquivar</button><button class="secondary" data-delete="'+p.id+'">Excluir</button></div></td></tr>').join("");
+ const d=await api("/api/admin/data");
+ products=d.products||[];brands=d.brands||[];subbrands=d.subbrands||[];fillBrandSelects();
+ $("adminProducts").innerHTML=products.map(p=>'<tr><td><div class="prod-cell"><img class="thumb" alt="" loading="lazy" src="'+esc(p.image_path?storageUrl(p.image_path):PLACEHOLDER)+'"/><div><b>'+esc(p.name)+'</b><div class="msg">'+esc([p.brands?.name,p.subbrands?.name,p.category].filter(Boolean).join(" · "))+'</div></div></div></td><td><span class="badge">'+esc(p.status)+'</span></td><td>'+(p.stock_quantity<=p.minimum_stock?'<span class="warn">'+p.stock_quantity+' ⚠</span>':p.stock_quantity)+'</td><td>'+((p.price_on_request||p.price==null)?"Sob consulta":money(p.price))+'</td><td><div class="row-actions"><button data-edit="'+esc(p.id)+'">Editar</button><button class="secondary" data-archive="'+esc(p.id)+'">Arquivar</button><button class="secondary" data-delete="'+esc(p.id)+'">Excluir</button></div></td></tr>').join("")||'<tr><td colspan="5" class="msg">Nenhum produto cadastrado.</td></tr>';
  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editProduct(b.dataset.edit));
- document.querySelectorAll("[data-archive]").forEach(b=>b.onclick=async()=>{await sb.from("products").update({status:"archived"}).eq("id",b.dataset.archive);await adminLoad()});
- document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{if(confirm("Excluir este produto?")){await sb.from("products").delete().eq("id",b.dataset.delete);await adminLoad()}});
- $("history").innerHTML=(h||[]).map(x=>'<tr><td>'+new Date(x.created_at).toLocaleString("pt-BR")+'</td><td>'+esc(x.products?.name||"")+'</td><td>'+esc(x.movement_type)+'</td><td>'+x.previous_quantity+'</td><td>'+x.new_quantity+'</td></tr>').join("");
+ document.querySelectorAll("[data-archive]").forEach(b=>b.onclick=async()=>{try{await api("/api/admin/products/"+encodeURIComponent(b.dataset.archive),{method:"PUT",json:{status:"archived"}});await adminLoad()}catch(e){$("adminMsg").textContent=e.message}});
+ document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{if(!confirm("Excluir este produto?"))return;try{await api("/api/admin/products/"+encodeURIComponent(b.dataset.delete),{method:"DELETE"});await adminLoad()}catch(e){$("adminMsg").textContent=e.message}});
+ $("history").innerHTML=(d.movements||[]).map(x=>'<tr><td>'+new Date(x.created_at).toLocaleString("pt-BR")+'</td><td>'+esc(x.products?.name||"")+'</td><td>'+esc(x.movement_type)+'</td><td>'+x.previous_quantity+'</td><td>'+x.new_quantity+'</td></tr>').join("");
  $("brandList").innerHTML=brands.map(b=>'<div class="brand-item"><b>'+esc(b.name)+'</b><div class="msg">'+esc(subbrands.filter(s=>s.brand_id===b.id).map(s=>s.name).join(", ")||"Sem submarcas")+'</div></div>').join("");
 }
-function fillBrandSelects(){const opts='<option value="">Sem marca</option>'+brands.map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join("");$("pBrand").innerHTML=opts;$("subBrandParent").innerHTML=brands.map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join("");filterSubbrands()}
-function filterSubbrands(){const id=$("pBrand").value;$("pSubbrand").innerHTML='<option value="">Sem submarca</option>'+subbrands.filter(s=>!id||s.brand_id===id).map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join("")}
+function fillBrandSelects(){const opts='<option value="">Sem marca</option>'+brands.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join("");$("pBrand").innerHTML=opts;$("subBrandParent").innerHTML=brands.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join("");filterSubbrands()}
+function filterSubbrands(){const id=$("pBrand").value;$("pSubbrand").innerHTML='<option value="">Sem submarca</option>'+subbrands.filter(s=>!id||s.brand_id===id).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("")}
 $("pBrand").onchange=filterSubbrands;
 function editProduct(id){const p=products.find(x=>x.id===id);$("productId").value=p.id;$("pName").value=p.name||"";$("pCategory").value=p.category||"";$("pBrand").value=p.brand_id||"";filterSubbrands();$("pSubbrand").value=p.subbrand_id||"";$("pPrice").value=p.price??"";$("pStatus").value=p.status;$("pStock").value=p.stock_quantity;$("pMinStock").value=p.minimum_stock;$("pDescription").value=p.description||"";$("pImage").value="";showPreview(p.image_path?storageUrl(p.image_path):null);scrollTo({top:0,behavior:"smooth"})}
 function resetProduct(){["productId","pName","pCategory","pPrice","pDescription"].forEach(id=>$(id).value="");$("pBrand").value="";filterSubbrands();$("pStatus").value="draft";$("pStock").value=0;$("pMinStock").value=0;$("pImage").value="";showPreview(null)}
 $("resetProduct").onclick=resetProduct;
-$("saveProduct").onclick=async()=>{const id=$("productId").value;let image_path=id?products.find(x=>x.id===id)?.image_path:null;const file=$("pImage").files[0];if(file){$("adminMsg").textContent="Enviando foto…";const {blob,ext}=await prepareImage(file);const base=file.name.replace(/\.[^.]+$/,"").replace(/[^a-zA-Z0-9_-]/g,"_").slice(0,60)||"foto";const path=Date.now()+"-"+base+"."+ext;const {error:e}=await sb.storage.from("product-images").upload(path,blob,{upsert:false,contentType:blob.type||file.type});if(e){$("adminMsg").textContent=e.message;return}image_path=path}const row={name:$("pName").value.trim(),category:$("pCategory").value.trim()||null,brand_id:$("pBrand").value||null,subbrand_id:$("pSubbrand").value||null,price:$("pPrice").value===""?null:Number($("pPrice").value),status:$("pStatus").value,stock_quantity:Number($("pStock").value)||0,minimum_stock:Number($("pMinStock").value)||0,description:$("pDescription").value.trim()||null,image_path};if(!row.name){$("adminMsg").textContent="Informe o nome do produto.";return}const q=id?sb.from("products").update(row).eq("id",id):sb.from("products").insert(row);const {error}=await q;$("adminMsg").textContent=error?error.message:"Produto salvo com sucesso.";if(!error){resetProduct();await adminLoad()}};
-$("addBrand").onclick=async()=>{const name=$("brandName").value.trim();if(!name)return;const {error}=await sb.from("brands").insert({name});$("adminMsg").textContent=error?error.message:"Marca adicionada.";if(!error){$("brandName").value="";await adminLoad()}};
-$("addSubBrand").onclick=async()=>{const name=$("subBrandName").value.trim(),brand_id=$("subBrandParent").value;if(!name||!brand_id)return;const {error}=await sb.from("subbrands").insert({name,brand_id});$("adminMsg").textContent=error?error.message:"Submarca adicionada.";if(!error){$("subBrandName").value="";await adminLoad()}};
+$("saveProduct").onclick=async()=>{
+ const id=$("productId").value;
+ const row={name:$("pName").value.trim(),category:$("pCategory").value.trim()||null,brand_id:$("pBrand").value||null,subbrand_id:$("pSubbrand").value||null,price:$("pPrice").value===""?null:Number($("pPrice").value),status:$("pStatus").value,stock_quantity:Number($("pStock").value)||0,minimum_stock:Number($("pMinStock").value)||0,description:$("pDescription").value.trim()||null};
+ if(!row.name){$("adminMsg").textContent="Informe o nome do produto.";return}
+ try{
+  const file=$("pImage").files[0];
+  if(file){$("adminMsg").textContent="Enviando foto…";const blob=await prepareImage(file);const up=await api("/api/admin/images",{method:"POST",headers:{"content-type":blob.type||file.type},body:blob});row.image_path=up.path}
+  else if(!id){row.image_path=null}
+  if(id)await api("/api/admin/products/"+encodeURIComponent(id),{method:"PUT",json:row});
+  else await api("/api/admin/products",{method:"POST",json:row});
+  $("adminMsg").textContent="Produto salvo com sucesso.";resetProduct();await adminLoad();
+ }catch(e){$("adminMsg").textContent=e.message}
+};
+$("addBrand").onclick=async()=>{const name=$("brandName").value.trim();if(!name)return;try{await api("/api/admin/brands",{method:"POST",json:{name}});$("adminMsg").textContent="Marca adicionada.";$("brandName").value="";await adminLoad()}catch(e){$("adminMsg").textContent=e.message}};
+$("addSubBrand").onclick=async()=>{const name=$("subBrandName").value.trim(),brand_id=$("subBrandParent").value;if(!name||!brand_id)return;try{await api("/api/admin/subbrands",{method:"POST",json:{name,brand_id}});$("adminMsg").textContent="Submarca adicionada.";$("subBrandName").value="";await adminLoad()}catch(e){$("adminMsg").textContent=e.message}};
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");["productsTab","brandsTab","historyTab"].forEach(id=>$(id).classList.toggle("hidden",id!==b.dataset.tab))});
-sb.auth.onAuthStateChange(()=>setTimeout(refreshAuth,0));
 await refreshAuth();
 </script>
 </body>

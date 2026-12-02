@@ -1,0 +1,31 @@
+{
+  // API do catálogo do Instituto Visão Solidária (Cloudflare Worker + D1 + KV)
+  "name": "ivs-api",
+  "account_id": "9ffe6ba2f6fd9ba63693212762c84fa3",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-28",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "vars": {
+    // Sites que podem chamar a API (separados por vírgula)
+    "ALLOWED_ORIGINS": "https://estudioonline.github.io,http://localhost:8765,http://127.0.0.1:8765"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ivs-catalogo",
+      "database_id": "2ae95c50-0cf5-4659-ae0a-fea8dc17dce4"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "IMAGES",
+      "id": "7658a1eb75db44c48b41555695e96b15"
+    }
+  ]
+  // Segredos (definidos com `npx wrangler secret put NOME`, nunca neste arquivo):
+  //   ADMIN_EMAILS   e-mails autorizados, separados por vírgula
+  //   ADMIN_PASSWORD senha da área administrativa
+  //   SESSION_SECRET chave usada para assinar o login
+}
