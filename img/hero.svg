@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 520" role="img" aria-labelledby="t">
+  <title id="t">Óculos diante de uma tabela de exame de vista</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1ebdf"/>
+      <stop offset="1" stop-color="#e2d9c6"/>
+    </linearGradient>
+    <radialGradient id="lens" cx=".35" cy=".3" r=".9">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".75"/>
+      <stop offset=".6" stop-color="#e8eedf" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#c9d3b8" stop-opacity=".55"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#334235" flood-opacity=".12"/>
+    </filter>
+  </defs>
+
+  <rect width="600" height="520" rx="28" fill="url(#bg)"/>
+  <circle cx="488" cy="96" r="128" fill="#5f6d4a" opacity=".10"/>
+  <circle cx="92" cy="448" r="96" fill="#5f6d4a" opacity=".08"/>
+  <circle cx="540" cy="430" r="6" fill="#5f6d4a" opacity=".35"/>
+  <circle cx="64" cy="120" r="5" fill="#5f6d4a" opacity=".3"/>
+  <circle cx="86" cy="92" r="3" fill="#5f6d4a" opacity=".3"/>
+
+  <!-- Tabela de exame de vista -->
+  <g filter="url(#soft)">
+    <rect x="186" y="36" width="228" height="262" rx="16" fill="#fffdf7" stroke="#dcd6c9" stroke-width="2"/>
+  </g>
+  <g fill="#334235" font-family="Georgia, 'Times New Roman', serif" text-anchor="middle">
+    <text x="300" y="112" font-size="66">E</text>
+    <text x="300" y="160" font-size="38" letter-spacing="10">F P</text>
+    <text x="300" y="198" font-size="27" letter-spacing="8">T O Z</text>
+    <text x="300" y="228" font-size="19" letter-spacing="7">L P E D</text>
+    <text x="300" y="252" font-size="14" letter-spacing="6">P E C F D</text>
+    <text x="300" y="272" font-size="10" letter-spacing="5" opacity=".8">E D F C Z P</text>
+  </g>
+  <line x1="214" y1="283" x2="386" y2="283" stroke="#9f3b34" stroke-width="2" opacity=".55"/>
+
+  <!-- Sombra dos óculos -->
+  <ellipse cx="300" cy="446" rx="196" ry="14" fill="#334235" opacity=".09"/>
+
+  <!-- Óculos -->
+  <g stroke="#334235" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M146 326 L88 304" stroke-width="9" fill="none"/>
+    <path d="M454 326 L512 304" stroke-width="9" fill="none"/>
+    <circle cx="216" cy="350" r="74" fill="url(#lens)" stroke-width="10"/>
+    <circle cx="384" cy="350" r="74" fill="url(#lens)" stroke-width="10"/>
+    <path d="M288 336 Q300 316 312 336" stroke-width="9" fill="none"/>
+  </g>
+  <g stroke="#ffffff" stroke-linecap="round" fill="none" opacity=".85">
+    <path d="M170 322 A56 56 0 0 1 204 296" stroke-width="7"/>
+    <path d="M338 322 A56 56 0 0 1 372 296" stroke-width="7"/>
+    <path d="M166 344 A56 56 0 0 1 168 334" stroke-width="5"/>
+    <path d="M334 344 A56 56 0 0 1 336 334" stroke-width="5"/>
+  </g>
+
+  <!-- Raminho -->
+  <g fill="#5f6d4a" opacity=".55">
+    <path d="M520 250 q-30 -6 -44 -34 q30 4 44 34z"/>
+    <path d="M524 232 q-8 -28 8 -52 q12 26 -8 52z"/>
+    <path d="M530 262 q20 -22 52 -20 q-16 26 -52 20z"/>
+  </g>
+  <path d="M520 250 Q528 300 540 330" stroke="#5f6d4a" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round"/>
+</svg>

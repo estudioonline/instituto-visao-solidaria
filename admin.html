@@ -30,6 +30,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--olive);box-shadow:0 0
 .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px}table{width:100%;border-collapse:collapse;background:var(--card);min-width:760px}th,td{padding:13px 14px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:middle}th{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
 .badge{display:inline-flex;padding:5px 9px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:12px}.warn{color:#b36f00;font-weight:700}
 .row-actions{display:flex;gap:7px;flex-wrap:wrap}.row-actions button{padding:8px 10px;border-radius:9px;background:var(--olive);color:#fff}.row-actions button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.preview{display:block;margin-top:10px;width:180px;height:135px;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.prod-cell{display:flex;gap:12px;align-items:center}.thumb{width:56px;height:42px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--panel);flex:none}
 .brand-list{display:grid;gap:10px;margin-top:18px}.brand-item{padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 @media(max-width:760px){.topbar-inner,.hero{align-items:flex-start;flex-direction:column}.top-actions{width:100%}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}.main{padding:20px 14px 40px}.topbar-inner{padding:14px}.auth-card,.panel{padding:18px}.hero h1{font-size:36px}}
 </style>
@@ -83,7 +85,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--olive);box-shadow:0 0
           <div class="field"><label>Quantidade em estoque</label><input id="pStock" type="number" min="0" step="1" value="0"/></div>
           <div class="field"><label>Estoque mínimo</label><input id="pMinStock" type="number" min="0" step="1" value="0"/></div>
           <div class="field full"><label>Descrição</label><textarea id="pDescription" rows="4"></textarea></div>
-          <div class="field full"><label>Foto do produto</label><input id="pImage" type="file" accept="image/png,image/jpeg,image/webp"/></div>
+          <div class="field full"><label>Foto do produto</label><input id="pImage" type="file" accept="image/png,image/jpeg,image/webp"/><span class="msg" style="margin-top:0">Dica: fotos com fundo claro e a armação de frente ficam melhores. A imagem é reduzida automaticamente antes do envio.</span><img id="pPreview" class="preview hidden" alt="Prévia da foto do produto"/></div>
         </div>
         <div class="actions"><button class="btn" id="saveProduct">Salvar produto</button><button class="btn secondary" id="resetProduct">Limpar formulário</button></div>
         <p id="adminMsg" class="msg"></p>
@@ -135,6 +137,23 @@ const $=id=>document.getElementById(id);
 const money=v=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(v||0));
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let products=[],brands=[],subbrands=[];
+const PLACEHOLDER="./img/produto-sem-foto.svg";
+function storageUrl(path){return "https://hncpyfvyffawdveidikl.supabase.co/storage/v1/object/public/product-images/"+encodeURI(path)}
+function showPreview(src){const img=$("pPreview");if(src){img.src=src;img.classList.remove("hidden")}else{img.removeAttribute("src");img.classList.add("hidden")}}
+// Reduz a foto (lado maior até 1400px, JPEG) para o site carregar rápido. Se algo falhar, envia o arquivo original.
+async function prepareImage(file,max=1400){
+ try{
+  const bmp=await createImageBitmap(file);
+  const scale=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  if(scale===1&&file.size<500000){bmp.close&&bmp.close();return {blob:file,ext:(file.name.split(".").pop()||"jpg").toLowerCase()}}
+  const c=document.createElement("canvas");c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);
+  const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bmp,0,0,c.width,c.height);bmp.close&&bmp.close();
+  const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.86));
+  return blob?{blob,ext:"jpg"}:{blob:file,ext:(file.name.split(".").pop()||"jpg").toLowerCase()};
+ }catch(e){return {blob:file,ext:(file.name.split(".").pop()||"jpg").toLowerCase()}}
+}
+let previewUrl=null;
+$("pImage").onchange=()=>{const f=$("pImage").files[0];if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=f?URL.createObjectURL(f):null;if(f)showPreview(previewUrl);else{const id=$("productId").value;const p=id&&products.find(x=>x.id===id);showPreview(p&&p.image_path?storageUrl(p.image_path):null)}};
 
 async function isAdmin(){
  const {data:{user}}=await sb.auth.getUser(); if(!user)return false;
@@ -158,7 +177,7 @@ async function adminLoad(){
   sb.from("inventory_movements").select("*,products(name)").order("created_at",{ascending:false}).limit(200)
  ]);
  products=p||[];brands=b||[];subbrands=s||[];fillBrandSelects();
- $("adminProducts").innerHTML=products.map(p=>'<tr><td><b>'+esc(p.name)+'</b><div class="msg">'+esc([p.brands?.name,p.subbrands?.name,p.category].filter(Boolean).join(" · "))+'</div></td><td><span class="badge">'+esc(p.status)+'</span></td><td>'+(p.stock_quantity<=p.minimum_stock?'<span class="warn">'+p.stock_quantity+' ⚠</span>':p.stock_quantity)+'</td><td>'+((p.price_on_request||p.price==null)?"Sob consulta":money(p.price))+'</td><td><div class="row-actions"><button data-edit="'+p.id+'">Editar</button><button class="secondary" data-archive="'+p.id+'">Arquivar</button><button class="secondary" data-delete="'+p.id+'">Excluir</button></div></td></tr>').join("");
+ $("adminProducts").innerHTML=products.map(p=>'<tr><td><div class="prod-cell"><img class="thumb" alt="" loading="lazy" src="'+esc(p.image_path?storageUrl(p.image_path):PLACEHOLDER)+'"/><div><b>'+esc(p.name)+'</b><div class="msg">'+esc([p.brands?.name,p.subbrands?.name,p.category].filter(Boolean).join(" · "))+'</div></div></div></td><td><span class="badge">'+esc(p.status)+'</span></td><td>'+(p.stock_quantity<=p.minimum_stock?'<span class="warn">'+p.stock_quantity+' ⚠</span>':p.stock_quantity)+'</td><td>'+((p.price_on_request||p.price==null)?"Sob consulta":money(p.price))+'</td><td><div class="row-actions"><button data-edit="'+p.id+'">Editar</button><button class="secondary" data-archive="'+p.id+'">Arquivar</button><button class="secondary" data-delete="'+p.id+'">Excluir</button></div></td></tr>').join("");
  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editProduct(b.dataset.edit));
  document.querySelectorAll("[data-archive]").forEach(b=>b.onclick=async()=>{await sb.from("products").update({status:"archived"}).eq("id",b.dataset.archive);await adminLoad()});
  document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{if(confirm("Excluir este produto?")){await sb.from("products").delete().eq("id",b.dataset.delete);await adminLoad()}});
@@ -168,10 +187,10 @@ async function adminLoad(){
 function fillBrandSelects(){const opts='<option value="">Sem marca</option>'+brands.map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join("");$("pBrand").innerHTML=opts;$("subBrandParent").innerHTML=brands.map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join("");filterSubbrands()}
 function filterSubbrands(){const id=$("pBrand").value;$("pSubbrand").innerHTML='<option value="">Sem submarca</option>'+subbrands.filter(s=>!id||s.brand_id===id).map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join("")}
 $("pBrand").onchange=filterSubbrands;
-function editProduct(id){const p=products.find(x=>x.id===id);$("productId").value=p.id;$("pName").value=p.name||"";$("pCategory").value=p.category||"";$("pBrand").value=p.brand_id||"";filterSubbrands();$("pSubbrand").value=p.subbrand_id||"";$("pPrice").value=p.price??"";$("pStatus").value=p.status;$("pStock").value=p.stock_quantity;$("pMinStock").value=p.minimum_stock;$("pDescription").value=p.description||"";scrollTo({top:0,behavior:"smooth"})}
-function resetProduct(){["productId","pName","pCategory","pPrice","pDescription"].forEach(id=>$(id).value="");$("pBrand").value="";filterSubbrands();$("pStatus").value="draft";$("pStock").value=0;$("pMinStock").value=0;$("pImage").value=""}
+function editProduct(id){const p=products.find(x=>x.id===id);$("productId").value=p.id;$("pName").value=p.name||"";$("pCategory").value=p.category||"";$("pBrand").value=p.brand_id||"";filterSubbrands();$("pSubbrand").value=p.subbrand_id||"";$("pPrice").value=p.price??"";$("pStatus").value=p.status;$("pStock").value=p.stock_quantity;$("pMinStock").value=p.minimum_stock;$("pDescription").value=p.description||"";$("pImage").value="";showPreview(p.image_path?storageUrl(p.image_path):null);scrollTo({top:0,behavior:"smooth"})}
+function resetProduct(){["productId","pName","pCategory","pPrice","pDescription"].forEach(id=>$(id).value="");$("pBrand").value="";filterSubbrands();$("pStatus").value="draft";$("pStock").value=0;$("pMinStock").value=0;$("pImage").value="";showPreview(null)}
 $("resetProduct").onclick=resetProduct;
-$("saveProduct").onclick=async()=>{const id=$("productId").value;let image_path=id?products.find(x=>x.id===id)?.image_path:null;const file=$("pImage").files[0];if(file){const path=Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");const {error:e}=await sb.storage.from("product-images").upload(path,file,{upsert:false});if(e){$("adminMsg").textContent=e.message;return}image_path=path}const row={name:$("pName").value.trim(),category:$("pCategory").value.trim()||null,brand_id:$("pBrand").value||null,subbrand_id:$("pSubbrand").value||null,price:$("pPrice").value===""?null:Number($("pPrice").value),status:$("pStatus").value,stock_quantity:Number($("pStock").value)||0,minimum_stock:Number($("pMinStock").value)||0,description:$("pDescription").value.trim()||null,image_path};if(!row.name){$("adminMsg").textContent="Informe o nome do produto.";return}const q=id?sb.from("products").update(row).eq("id",id):sb.from("products").insert(row);const {error}=await q;$("adminMsg").textContent=error?error.message:"Produto salvo com sucesso.";if(!error){resetProduct();await adminLoad()}};
+$("saveProduct").onclick=async()=>{const id=$("productId").value;let image_path=id?products.find(x=>x.id===id)?.image_path:null;const file=$("pImage").files[0];if(file){$("adminMsg").textContent="Enviando foto…";const {blob,ext}=await prepareImage(file);const base=file.name.replace(/\.[^.]+$/,"").replace(/[^a-zA-Z0-9_-]/g,"_").slice(0,60)||"foto";const path=Date.now()+"-"+base+"."+ext;const {error:e}=await sb.storage.from("product-images").upload(path,blob,{upsert:false,contentType:blob.type||file.type});if(e){$("adminMsg").textContent=e.message;return}image_path=path}const row={name:$("pName").value.trim(),category:$("pCategory").value.trim()||null,brand_id:$("pBrand").value||null,subbrand_id:$("pSubbrand").value||null,price:$("pPrice").value===""?null:Number($("pPrice").value),status:$("pStatus").value,stock_quantity:Number($("pStock").value)||0,minimum_stock:Number($("pMinStock").value)||0,description:$("pDescription").value.trim()||null,image_path};if(!row.name){$("adminMsg").textContent="Informe o nome do produto.";return}const q=id?sb.from("products").update(row).eq("id",id):sb.from("products").insert(row);const {error}=await q;$("adminMsg").textContent=error?error.message:"Produto salvo com sucesso.";if(!error){resetProduct();await adminLoad()}};
 $("addBrand").onclick=async()=>{const name=$("brandName").value.trim();if(!name)return;const {error}=await sb.from("brands").insert({name});$("adminMsg").textContent=error?error.message:"Marca adicionada.";if(!error){$("brandName").value="";await adminLoad()}};
 $("addSubBrand").onclick=async()=>{const name=$("subBrandName").value.trim(),brand_id=$("subBrandParent").value;if(!name||!brand_id)return;const {error}=await sb.from("subbrands").insert({name,brand_id});$("adminMsg").textContent=error?error.message:"Submarca adicionada.";if(!error){$("subBrandName").value="";await adminLoad()}};
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");["productsTab","brandsTab","historyTab"].forEach(id=>$(id).classList.toggle("hidden",id!==b.dataset.tab))});
