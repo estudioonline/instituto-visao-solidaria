@@ -138,7 +138,7 @@ const money=v=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let products=[],brands=[],subbrands=[];
 const PLACEHOLDER="./img/produto-sem-foto.svg";
-function storageUrl(path){return "https://hncpyfvyffawdveidikl.supabase.co/storage/v1/object/public/product-images/"+encodeURI(path)}
+function storageUrl(path){if(/^https?:/i.test(path))return path;return "https://hncpyfvyffawdveidikl.supabase.co/storage/v1/object/public/product-images/"+encodeURI(path)}
 function showPreview(src){const img=$("pPreview");if(src){img.src=src;img.classList.remove("hidden")}else{img.removeAttribute("src");img.classList.add("hidden")}}
 // Reduz a foto (lado maior até 1400px, JPEG) para o site carregar rápido. Se algo falhar, envia o arquivo original.
 async function prepareImage(file,max=1400){
