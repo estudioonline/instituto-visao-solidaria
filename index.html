@@ -56,6 +56,18 @@ html[data-theme="dark"] .feature .icon-badge{color:var(--olive)}
 .status{grid-column:1/-1;text-align:center;color:var(--muted);padding:34px 12px;margin:0;line-height:1.6}
 .status a{color:var(--olive-dark);font-weight:700;text-decoration:underline}
 html[data-theme="dark"] .status a{color:var(--olive)}
+.styles{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.style-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 24px var(--shadow)}
+.style-card img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.style-card .pad{padding:16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.style-card h3{font-family:Georgia,serif;font-size:22px;font-weight:500;margin:0}
+.style-card p{margin:0;color:var(--muted);line-height:1.5;font-size:14px;flex:1}
+.style-card a{margin-top:8px;font-weight:700;font-size:14px;color:var(--olive-dark)}
+html[data-theme="dark"] .style-card a{color:var(--olive)}
+.style-card a:hover{text-decoration:underline}
+.styles-note{margin:14px 0 0;font-size:12px;color:var(--muted);line-height:1.6}.styles-note a{text-decoration:underline}
+@media(max-width:1100px){.styles{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:820px){.styles{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.style-card{flex:0 0 72%;scroll-snap-align:start}}
 footer a{text-decoration:underline}
 .footer-links{margin-top:10px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
 .section{padding:36px 0 58px}
@@ -136,6 +148,23 @@ footer{padding:42px 0 70px;text-align:center;color:var(--muted);font-size:14px}
       <div class="feature"><div class="icon-badge"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></div><strong>Disponibilidade</strong><p>O catálogo informa o estoque atual para você saber o que está disponível.</p></div>
       <div class="feature"><div class="icon-badge"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10h6M9 13.5h4"/></svg></div><strong>Pré-orçamento</strong><p>Adicione seus favoritos ao carrinho e envie a seleção diretamente pelo WhatsApp.</p></div>
     </div>
+  </div>
+</section>
+
+<section class="section" id="estilos">
+  <div class="wrap">
+    <div class="section-head">
+      <div><div class="kicker">VITRINE</div><h2>Estilos de armação.</h2></div>
+      <div class="section-copy">Conheça os estilos mais procurados e pergunte pelo WhatsApp quais modelos temos disponíveis em cada um.</div>
+    </div>
+    <div class="styles">
+      <article class="style-card"><img src="https://images.unsplash.com/photo-1641048927024-0e801784b4f7?w=800&amp;h=600&amp;fit=crop&amp;crop=focalpoint&amp;fp-x=.5&amp;fp-y=.5&amp;fp-z=1.5&amp;auto=format&amp;q=75" width="800" height="600" loading="lazy" alt="Óculos de armação redonda preta sobre uma mesa clara"/><div class="pad"><h3>Redonda</h3><p>Clássica e marcante, suaviza rostos com traços mais retos.</p><a href="https://wa.me/5561995062546?text=Ol%C3%A1!%20Gostaria%20de%20ver%20modelos%20de%20arma%C3%A7%C3%A3o%20redonda." target="_blank" rel="noopener">Perguntar no WhatsApp →</a></div></article>
+      <article class="style-card"><img src="https://images.unsplash.com/photo-1747731141445-7656d7467969?w=800&amp;h=600&amp;fit=crop&amp;crop=entropy&amp;auto=format&amp;q=75" width="800" height="600" loading="lazy" alt="Óculos de sol aviador com lentes lilás sobre superfície branca"/><div class="pad"><h3>Aviador</h3><p>Metal leve e ponte dupla. Ótimo para óculos de sol.</p><a href="https://wa.me/5561995062546?text=Ol%C3%A1!%20Gostaria%20de%20ver%20modelos%20de%20arma%C3%A7%C3%A3o%20aviador." target="_blank" rel="noopener">Perguntar no WhatsApp →</a></div></article>
+      <article class="style-card"><img src="https://images.unsplash.com/photo-1647480674766-7fff4ae8becc?w=800&amp;h=600&amp;fit=crop&amp;crop=entropy&amp;auto=format&amp;q=75" width="800" height="600" loading="lazy" alt="Óculos de armação quadrada em acetato tartaruga sobre tecido branco"/><div class="pad"><h3>Quadrada</h3><p>Acetato encorpado, visual moderno que valoriza rostos arredondados.</p><a href="https://wa.me/5561995062546?text=Ol%C3%A1!%20Gostaria%20de%20ver%20modelos%20de%20arma%C3%A7%C3%A3o%20quadrada." target="_blank" rel="noopener">Perguntar no WhatsApp →</a></div></article>
+      <article class="style-card"><img src="https://images.unsplash.com/photo-1653881143772-192556864811?w=800&amp;h=600&amp;fit=crop&amp;crop=entropy&amp;auto=format&amp;q=75" width="800" height="600" loading="lazy" alt="Óculos de armação gatinho vermelha sobre superfície branca"/><div class="pad"><h3>Gatinho</h3><p>Cantos elevados que levantam o olhar com elegância.</p><a href="https://wa.me/5561995062546?text=Ol%C3%A1!%20Gostaria%20de%20ver%20modelos%20de%20arma%C3%A7%C3%A3o%20gatinho." target="_blank" rel="noopener">Perguntar no WhatsApp →</a></div></article>
+      <article class="style-card"><img src="https://images.unsplash.com/photo-1556306510-31ca015374b0?w=800&amp;h=600&amp;fit=crop&amp;crop=entropy&amp;auto=format&amp;q=75" width="800" height="600" loading="lazy" alt="Óculos de armação retangular preta"/><div class="pad"><h3>Retangular</h3><p>Discreta e versátil, combina com o dia a dia e o trabalho.</p><a href="https://wa.me/5561995062546?text=Ol%C3%A1!%20Gostaria%20de%20ver%20modelos%20de%20arma%C3%A7%C3%A3o%20retangular." target="_blank" rel="noopener">Perguntar no WhatsApp →</a></div></article>
+    </div>
+    <p class="styles-note">Imagens ilustrativas. Consulte os modelos e cores disponíveis na ótica. Fotos: <a href="https://unsplash.com/@cosminursea" target="_blank" rel="noopener">Cosmin Ursea</a>, <a href="https://unsplash.com/@zeelool_official" target="_blank" rel="noopener">ZEELOOL</a>, <a href="https://unsplash.com/@eyekeeper" target="_blank" rel="noopener">EyeKeeper</a> e <a href="https://unsplash.com/@purzlbaum" target="_blank" rel="noopener">purzlbaum</a> via <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>.</p>
   </div>
 </section>
 
