@@ -225,7 +225,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <div class="backdrop" id="cartBackdrop"></div>
 <div class="drawer" id="cart" role="dialog" aria-modal="true" aria-label="Pré-orçamento"><div class="row"><h2>Pré-orçamento</h2><button class="outline" id="cartClose">Fechar</button></div><div id="cartItems"></div><h3>Total estimado: <span id="cartTotal">R$ 0,00</span></h3><p class="small">Este é um pré-orçamento. Disponibilidade e valor final serão confirmados pelo Instituto Visão Solidária no WhatsApp.</p><button id="sendWhatsapp">Solicitar orçamento pelo WhatsApp</button></div>
 
-<footer><div class="wrap">INSTITUTO VISÃO SOLIDÁRIA · St. C Norte CNC 2 lote 20 - Taguatinga, Brasília - DF · WhatsApp <a href="https://wa.me/5561995062546" target="_blank" rel="noopener">+55 61 99506-2546</a><div class="footer-links"><a href="#catalogo">Catálogo</a><a href="#visite">Como chegar</a><a href="./admin.html" rel="nofollow">Área administrativa</a> · <a href="privacidade.html">Privacidade</a></div></div></footer>
+<footer><div class="wrap">INSTITUTO VISÃO SOLIDÁRIA · St. C Norte CNC 2 lote 20 - Taguatinga, Brasília - DF · WhatsApp <a href="https://wa.me/5561995062546" target="_blank" rel="noopener">+55 61 99506-2546</a><div class="footer-links"><a href="#catalogo">Catálogo</a><a href="#visite">Como chegar</a><a href="./admin.html" rel="nofollow">Área administrativa</a> · <a href="termos.html">Termos de Uso</a> · <a href="privacidade.html">Privacidade</a></div></div></footer>
 <script>
 (function(){
   const root=document.documentElement;
@@ -270,5 +270,6 @@ $("sendWhatsapp").onclick=()=>{if(!cart.length)return alert("Adicione produtos a
 $("search").oninput=renderPublic;$("category").onchange=renderPublic;$("cartOpen").onclick=openCart;$("cartClose").onclick=closeCart;$("cartBackdrop").onclick=closeCart;document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCart()});
 await publicLoad();
 </script>
+<script src="aceite-termos.js" data-termos="termos.html" data-privacidade="privacidade.html" data-versao="2026-12" defer></script>
 </body>
 </html>
